@@ -53,22 +53,46 @@ pub fn ensure_file(dir: &Path, remote: &str, local: &str) -> Result<PathBuf> {
 
     if remote.ends_with(".gz") {
         let part = dir.join(format!("{local}.part"));
-        let out = std::fs::File::create(&part)?;
-        let status = Command::new("gzip")
-            .arg("-dc")
-            .arg(&downloaded)
-            .stdout(out)
-            .status()
-            .context("running gzip")?;
-        if !status.success() {
-            bail!("cannot unpack {}", downloaded.display());
-        }
+        unpack_gz(&downloaded, &part)?;
         std::fs::remove_file(&downloaded)?;
         std::fs::rename(&part, &target)?;
     } else {
         std::fs::rename(&downloaded, &target)?;
     }
     Ok(target)
+}
+
+/// Write the uncompressed contents of the gzip file `src` to `dst`. Done in Rust, not with `gzip`,
+/// which Windows does not ship.
+fn unpack_gz(src: &Path, dst: &Path) -> Result<()> {
+    let input = std::fs::File::open(src)?;
+    let mut decoder = flate2::read::GzDecoder::new(input);
+    let mut out = std::fs::File::create(dst)?;
+    std::io::copy(&mut decoder, &mut out)
+        .with_context(|| format!("cannot unpack {}", src.display()))?;
+    Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::io::Write;
+
+    #[test]
+    fn unpack_gz_restores_the_bytes() {
+        let dir = std::env::temp_dir().join(format!("yt-sub-unpack-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let (src, dst) = (dir.join("pack.tzf.gz"), dir.join("pack.tzf"));
+
+        let payload = b"TZF test payload\n".repeat(1000);
+        let mut enc = flate2::write::GzEncoder::new(Vec::new(), flate2::Compression::default());
+        enc.write_all(&payload).unwrap();
+        std::fs::write(&src, enc.finish().unwrap()).unwrap();
+
+        unpack_gz(&src, &dst).unwrap();
+        assert_eq!(std::fs::read(&dst).unwrap(), payload);
+        std::fs::remove_dir_all(&dir).unwrap();
+    }
 }
 
 /// Print the language packs available on Hugging Face.

@@ -39,6 +39,7 @@ impl Resolution {
 #[derive(Parser, Debug)]
 #[command(
     name = "yt-subtitles-tinyasr",
+    version,
     about = "Download, transcribe and subtitle YouTube videos or local files with TinyASR."
 )]
 struct Cli {

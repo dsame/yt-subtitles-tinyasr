@@ -3,9 +3,25 @@
 Download, transcribe and subtitle YouTube videos or local files with
 [TinyASR](https://huggingface.co/TelegramMessenger/TinyASR). Uses only TinyASR, no Whisper.
 
-Requires `ffmpeg` and `yt-dlp` on PATH (`brew install ffmpeg yt-dlp`) and Rust (`cargo`).
+Requires `ffmpeg` and `yt-dlp` on PATH (`brew install ffmpeg yt-dlp`).
 
-## Build
+## Install
+
+**Homebrew** (macOS or Linux). The formula builds from source, so it needs Rust, which Homebrew installs as a build dependency:
+
+```bash
+brew tap dsame/yt-subtitles-tinyasr https://github.com/dsame/yt-subtitles-tinyasr
+brew install yt-subtitles-tinyasr
+# latest main instead of the last release:
+brew install --HEAD yt-subtitles-tinyasr
+```
+
+**Prebuilt binaries**: download the archive for your platform from the
+[Releases](https://github.com/dsame/yt-subtitles-tinyasr/releases) page. Each release has
+`SHA256SUMS` to check the downloads. Targets: macOS (Apple silicon and Intel), Linux (x86_64 and arm64),
+Windows (x86_64). On Windows, `ffmpeg` and `yt-dlp` must be on PATH too.
+
+**From source** (needs Rust):
 
 ```bash
 cargo build --release
@@ -56,3 +72,16 @@ Models are downloaded on first use into `~/.yt-subtitles-tinyasr/models`
 `vendor/tinyasr` is a copy of the Rust source of https://github.com/dkaraush/tinyasr
 (Apache-2.0, see `vendor/tinyasr/LICENSE`). The exact upstream commit is in `vendor/tinyasr/UPSTREAM_COMMIT`.
 The upstream repository is about 2.6 GB with models, so only the source is vendored.
+
+## Releasing
+
+CI (`.github/workflows/ci.yml`) builds and tests on Linux, macOS and Windows for each push and pull request.
+
+To publish a release:
+
+1. Bump `version` in `Cargo.toml`, commit, and push.
+2. Tag and push: `git tag v0.1.0 && git push origin v0.1.0`.
+   `.github/workflows/release.yml` builds the five targets and publishes a GitHub Release with `SHA256SUMS`.
+3. Point the Homebrew formula at the new tag: `scripts/update-formula.sh v0.1.0`, then commit `Formula/`.
+
+A manual run of the release workflow (`workflow_dispatch`) builds the archives without publishing a release.
