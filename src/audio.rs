@@ -117,8 +117,6 @@ pub fn download_video(url: &str, height: u32, out: &Path) -> Result<()> {
         &[
             "-f".into(),
             format,
-            "--extractor-args".into(),
-            "youtube:player_client=android".into(),
             "--merge-output-format".into(),
             "mp4".into(),
             "-o".into(),
@@ -136,8 +134,6 @@ pub fn download_audio(url: &str, out: &Path) -> Result<PathBuf> {
         &[
             "-f".into(),
             "bestaudio[ext=m4a]/bestaudio/best".into(),
-            "--extractor-args".into(),
-            "youtube:player_client=android".into(),
             "-o".into(),
             s(out),
             "--no-playlist".into(),
